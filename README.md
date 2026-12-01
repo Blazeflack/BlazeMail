@@ -13,6 +13,9 @@ and an optional custom mailbox theme to **World of Warcraft: Forever**.
   appearance. Theme selection is account-wide and requires a UI reload.
 - After a successful send, the last recipient is filled in again, including
   manually entered recipients, for convenient repeat mailing.
+- Alt + right-click an item in your bags while Send Mail is open to attach all
+  matching stacks, up to the available attachment slots. Locked and bound items
+  are skipped.
 - The account-wide Open Automatically option opens the picker when entering
   Send Mail and reopens it after a successful send. Use the small v button beside
   To to open it manually.

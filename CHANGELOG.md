@@ -1,3 +1,9 @@
+## 1.5.0 - 2026-12-01
+
+### Added
+- Alt + right-click an item in your bags while Send Mail is open to attach all matching stacks, including partial stacks.
+- Fills available attachment slots while leaving remaining stacks in your bags. Locked and bound items are skipped.
+
 ## 1.4.6 - 2026-11-22
 
 ### Fixed

@@ -35,6 +35,15 @@ another batch. This also works for manually entered recipients. Choose or type
 a different name to change it. This memory ends when you close the mailbox.
 The recipient is filled in again whether Open Automatically is enabled or disabled.
 
+ATTACH ALL STACKS OF AN ITEM
+- With Send Mail open, hold Alt and right-click an item in your bags to attach
+  all matching stacks, including partial stacks, from your equipped bags.
+- The shortcut fills only empty attachment slots. If the mail is full, remaining
+  stacks stay in your bags; send the mail and use the shortcut again for the rest.
+- Locked and bound items are skipped. The shortcut is unavailable in combat or
+  while you are holding something on the cursor. Use Alt without Shift or Ctrl.
+- Bag addons must forward modified item clicks to Blizzard's shared handler.
+
 MANAGE CHARACTERS
 - Type /blazemail or click "Characters / Settings" in the recipient picker.
   /bm is also available if another command has not already claimed it at login.

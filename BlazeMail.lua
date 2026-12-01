@@ -198,6 +198,78 @@ local function FillAttachmentSubject()
     end
 end
 
+local function IsSecret(value)
+    return issecretvalue and issecretvalue(value)
+end
+
+local function AttachMatchingStacks(link, itemLocation)
+    if not SendMailFrame or not SendMailFrame:IsShown() or InCombatLockdown()
+        or not IsAltKeyDown() or IsShiftKeyDown() or IsControlKeyDown()
+        or GetMouseButtonClicked() ~= "RightButton"
+        or IsSecret(link) or type(link) ~= "string" then return end
+    local cursor = GetCursorInfo()
+    if IsSecret(cursor) or cursor then return end
+    local lastBag = NUM_TOTAL_EQUIPPED_BAG_SLOTS
+    if not lastBag or not ATTACHMENTS_MAX_SEND then return end
+    -- Blizzard supplies a location; some bag addons supply only the item link.
+    if itemLocation then
+        local bag = itemLocation:GetBagAndSlot()
+        if IsSecret(bag) or type(bag) ~= "number" or bag < 0 or bag > lastBag then return end
+    end
+    local itemID = tonumber(link:match("item:(%d+):"))
+    if not itemID then return end
+
+    -- Reserve distinct empty slots even if the client updates the form later.
+    local emptySlots = {}
+    for slot = 1, ATTACHMENTS_MAX_SEND do
+        local attached = HasSendMailItem(slot)
+        if IsSecret(attached) then return end
+        if not attached then emptySlots[#emptySlots + 1] = slot end
+    end
+    if #emptySlots == 0 then return end
+
+    local nextAttachment = 1
+    for bag = 0, lastBag do
+        local numSlots = C_Container.GetContainerNumSlots(bag)
+        if IsSecret(numSlots) then return end
+        for slot = 1, numSlots do
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            if info and not IsSecret(info.itemID) and info.itemID == itemID
+                and not IsSecret(info.isLocked) and not info.isLocked
+                and not IsSecret(info.isBound) and not info.isBound then
+                -- Stay in this click's context; never use/equip an item or queue
+                -- work that could run after the player leaves Send Mail.
+                if not SendMailFrame:IsShown() or InCombatLockdown() then return end
+                cursor = GetCursorInfo()
+                if IsSecret(cursor) or cursor then return end
+                C_Container.PickupContainerItem(bag, slot)
+                local pickedUp = CursorHasItem()
+                if IsSecret(pickedUp) or not pickedUp then return end
+                ClickSendMailItemButton(emptySlots[nextAttachment])
+                cursor = GetCursorInfo()
+                if IsSecret(cursor) then return end
+                if cursor then
+                    -- A rejected attachment must not leave an item on the cursor
+                    -- or cause the next pickup to swap it into another bag slot.
+                    ClearCursor()
+                    return
+                end
+                nextAttachment = nextAttachment + 1
+                if nextAttachment > #emptySlots then return end
+            end
+        end
+    end
+end
+
+local attachmentClickHooked
+local function HookAttachmentClicks()
+    if attachmentClickHooked or not HandleModifiedItemClick then return end
+    -- A secure post-hook preserves Blizzard's handler and also works with bag
+    -- addons that forward modified clicks to this shared function.
+    hooksecurefunc("HandleModifiedItemClick", AttachMatchingStacks)
+    attachmentClickHooked = true
+end
+
 local function RestoreSentRecipient()
     local sent = pendingMail
     pendingMail = nil
@@ -674,12 +746,14 @@ eventFrame:SetScript("OnEvent", function(_, event, name)
         BlazeMailDB.openAutomatically = BlazeMailDB.openAutomatically ~= false
         addon.InitializeTheme()
         addon.MigrateRulesets()
+        HookAttachmentClicks()
         SLASH_BLAZEMAIL1 = "/blazemail"
         SlashCmdList.BLAZEMAIL = function() OpenPicker(true) end
     elseif event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
         -- Wait until the normal addon-loading phase has completed, so aliases
         -- registered by addons loaded after BlazeMail are included in the check.
         if event == "PLAYER_LOGIN" then RegisterShortAlias() end
+        HookAttachmentClicks()
         addon.DiscoverCharacter()
         AttachPicker()
     elseif event == "MAIL_SEND_INFO_UPDATE" then
